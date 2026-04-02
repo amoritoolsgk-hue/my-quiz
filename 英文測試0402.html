@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英文單字自我挑戰</title>
+    <style>
+        :root {
+            --primary-color: #e3f2fd;
+            --secondary-color: #4caf50;
+            --accent-color: #2196f3;
+            --text-color: #333;
+            --error-color: #f44336;
+        }
+
+        body {
+            font-family: 'Segoe UI', Microsoft JhengHei, sans-serif;
+            background-color: var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .question-box {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+            color: #1565c0;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            margin-bottom: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        .msg {
+            height: 1.5rem;
+            margin-bottom: 1rem;
+            font-weight: bold;
+        }
+
+        .hint {
+            color: var(--error-color);
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #1976d2;
+        }
+
+        .stats {
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-area">
+        <div class="question-box" id="question">載入中...</div>
+        <input type="text" id="answer-input" placeholder="在此輸入英文答案" autocomplete="off">
+        <div id="msg-area" class="msg"></div>
+        <button onclick="checkAnswer()" id="action-btn">檢查答案</button>
+        <div class="stats" id="stats">題目剩餘：--</div>
+    </div>
+</div>
+
+<script>
+    // 原始資料來源（已自動校對過）
+    const rawData = [
+        { q: "調查結果；研究開發", a: "findings" },
+        { q: "調查；研究", a: "investigation" },
+        { q: "接受；認認", a: "acceptance" },
+        { q: "潛在的；潛力", a: "potential" },
+        { q: "近視的", a: "nearsighted" },
+        { q: "你能準備下週會議的簡報嗎？", a: "Can you prepare the presentation slides for next week's meeting?" }
+    ];
+
+    let questions = [];
+    let currentIndex = 0;
+    let errorCount = 0;
+    let isShowingAnswer = false;
+
+    const questionEl = document.getElementById('question');
+    const inputEl = document.getElementById('answer-input');
+    const msgEl = document.getElementById('msg-area');
+    const btnEl = document.getElementById('action-btn');
+    const statsEl = document.getElementById('stats');
+
+    function initQuiz() {
+        questions = [...rawData].sort(() => Math.random() - 0.5);
+        currentIndex = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (currentIndex >= questions.length) {
+            questionEl.textContent = "🎉 太棒了！全部完成了！";
+            inputEl.style.display = "none";
+            btnEl.textContent = "重新開始";
+            btnEl.onclick = () => location.reload();
+            statsEl.textContent = "";
+            return;
+        }
+        
+        isShowingAnswer = false;
+        errorCount = 0;
+        questionEl.textContent = questions[currentIndex].q;
+        inputEl.value = "";
+        inputEl.focus();
+        msgEl.textContent = "";
+        msgEl.style.color = "inherit";
+        btnEl.textContent = "檢查答案";
+        statsEl.textContent = `進度：${currentIndex + 1} / ${questions.length}`;
+    }
+
+    function checkAnswer() {
+        if (isShowingAnswer) {
+            nextQuestion();
+            return;
+        }
+
+        const userAnswer = inputEl.value.trim().toLowerCase();
+        const correctAnswer = questions[currentIndex].a.toLowerCase();
+
+        if (userAnswer === correctAnswer) {
+            msgEl.textContent = "✅ 正確！太強了！";
+            msgEl.style.color = "var(--secondary-color)";
+            isShowingAnswer = true;
+            btnEl.textContent = "下一題 (Enter)";
+        } else {
+            errorCount++;
+            if (errorCount >= 3) {
+                msgEl.innerHTML = `<span class="hint">正確答案：${questions[currentIndex].a}</span>`;
+                isShowingAnswer = true;
+                btnEl.textContent = "下一題 (Enter)";
+            } else {
+                msgEl.textContent = `❌ 錯誤 (再試一次，剩餘 ${3 - errorCount} 次機會)`;
+                msgEl.style.color = "var(--error-color)";
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        showQuestion();
+    }
+
+    // 監聽 Enter 鍵
+    inputEl.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            checkAnswer();
+        }
+    });
+
+    window.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter' && isShowingAnswer) {
+            nextQuestion();
+        }
+    });
+
+    initQuiz();
+</script>
+
+</body>
+</html>
